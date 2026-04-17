@@ -1,133 +1,315 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Doctor Dashboard</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Doctor Dashboard – smartSehat</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+* { font-family: 'Inter', sans-serif; }
+.g-text { background: linear-gradient(135deg,#0f766e,#059669); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+.card-hover { transition: all .2s cubic-bezier(.16,1,.3,1); }
+.card-hover:hover { transform: translateY(-2px); box-shadow: 0 12px 40px rgba(20,184,166,.1); }
+.stat-card:hover { transform: translateY(-2px); }
+.stat-card { transition: all .2s ease; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+.fade-in { animation: fadeUp .4s cubic-bezier(.16,1,.3,1) both; }
+.glass-header { background: rgba(255,255,255,.9); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); }
+</style>
 </head>
-<body class="bg-gray-50">
+<body class="bg-gradient-to-br from-[#f0fdf9] via-white to-gray-50 min-h-screen">
 
-<div class="container mx-auto p-8">
-    <!-- Header Section -->
-    <div class="flex justify-between items-center mb-8">
-        <h1 class="text-4xl font-bold text-teal-600">Welcome, {{ session['name'] }}</h1>
-        <a href="{{ url_for('logout') }}" class="text-red-500 font-semibold">Logout</a>
+<!-- ── Top nav ── -->
+<header class="glass-header border-b border-gray-100 px-8 py-4 flex items-center justify-between sticky top-0 z-10"
+  style="box-shadow:0 1px 20px rgba(20,184,166,.08)">
+  <div class="flex items-center gap-3">
+    <div class="w-10 h-10 bg-gradient-to-br from-teal-500 to-emerald-500 rounded-2xl flex items-center justify-center shadow-lg shadow-teal-500/30">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+      </svg>
     </div>
-
-    <!-- Appointments Section -->
-    <h2 class="text-3xl font-semibold text-teal-600 mb-6">Appointments</h2>
-    {% if appointments %}
-    <table class="min-w-full bg-white shadow-lg rounded-lg overflow-hidden mb-8">
-        <thead class="bg-teal-500 text-white">
-            <tr>
-                <th class="px-6 py-4 text-left">Patient Name</th>
-                <th class="px-6 py-4 text-left">Patient Bru-HIMS</th>
-                <th class="px-6 py-4 text-left">Patient IC</th>
-                <th class="px-6 py-4 text-left">Appointment Date</th>
-                <th class="px-6 py-4 text-left">Appointment Time</th>
-                <th class="px-6 py-4 text-left">Status</th>
-                <th class="px-6 py-4 text-left">Action</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for appt in appointments %}
-            <tr class="border-b text-center">
-                <td class="px-6 py-4">{{ appt[1] }}</td>
-                <td class="px-6 py-4">{{ appt[2] }}</td>
-                <td class="px-6 py-4">{{ appt[3] }}</td>
-                <td class="px-6 py-4">{{ appt[4] }}</td>
-                <td class="px-6 py-4">{{ appt[5] }}</td>
-                <td class="px-6 py-4">
-                    {% if appt[6] == 'Approved' %}
-                        <span class="text-green-500 font-semibold">Approved</span>
-                    {% elif appt[6] == 'Rejected' %}
-                        <span class="text-red-500 font-semibold">Rejected</span>
-                    {% elif appt[6] == 'Completed' %}
-                        <span class="text-blue-500 font-semibold">Completed</span>
-                    {% else %}
-                        <span class="text-yellow-500 font-semibold">Pending</span>
-                    {% endif %}
-                </td>
-                <td class="px-6 py-4">
-                    <!-- Action Buttons -->
-                    <form method="POST" class="flex justify-center gap-2">
-                        <input type="hidden" name="appointment_id" value="{{ appt[0] }}">
-
-                        {% if appt[6] == 'Pending' %}
-                            <button type="submit" name="action" value="approve" class="px-4 py-2 bg-green-500 text-white rounded-lg shadow-md hover:bg-green-600">Approve</button>
-                            <button type="submit" name="action" value="reject" class="px-4 py-2 bg-red-500 text-white rounded-lg shadow-md hover:bg-red-600">Reject</button>
-                        {% elif appt[6] == 'Approved' %}
-                            <button type="submit" name="action" value="pending" class="px-4 py-2 bg-yellow-500 text-white rounded-lg shadow-md hover:bg-yellow-600">Set to Pending</button>
-                            <button type="submit" name="action" value="complete" class="px-4 py-2 bg-blue-500 text-white rounded-lg shadow-md hover:bg-blue-600">Complete</button>
-                        {% elif appt[6] == 'Rejected' %}
-                            <button type="submit" name="action" value="pending" class="px-4 py-2 bg-yellow-500 text-white rounded-lg shadow-md hover:bg-yellow-600">Set to Pending</button>
-                        {% elif appt[6] == 'Completed' %}
-                            <button type="submit" name="action" value="pending" class="px-4 py-2 bg-yellow-500 text-white rounded-lg shadow-md hover:bg-yellow-600">Set to Pending</button>
-                        {% endif %}
-                    </form>
-                </td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-    {% else %}
-        <p class="text-gray-600">No appointments yet.</p>
-    {% endif %}
-
-    <!-- Search Bar Section -->
-    <div class="mb-8 mt-8">
-        <form method="POST" action="{{ url_for('doctor_dashboard') }}" class="flex gap-4">
-            <input type="text" name="search_query" placeholder="Search patient medication by Bru-HIMS or IC" class="w-full p-3 border rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-400 shadow-md">
-            <button type="submit" class="px-6 py-3 bg-teal-500 text-white rounded-lg shadow-md hover:bg-teal-600">Search</button>
-        </form>
+    <div>
+      <p class="font-bold text-gray-800 text-sm leading-tight">smartSehat</p>
+      <p class="text-xs text-gray-400 leading-tight">Doctor Portal</p>
     </div>
+  </div>
 
-    <!-- Medication Results Section -->
-    {% if medications is defined and medications %}
-        <h2 class="text-3xl font-semibold text-teal-600 mb-6">Medication Records</h2>
-        <p class="text-xl font-bold text-teal-500 mb-4">Patient: {{ medications[0][0] }}</p>
+  <div class="flex items-center gap-4">
+    <div class="flex items-center gap-3 bg-gradient-to-r from-teal-50 to-emerald-50 border border-teal-100 rounded-2xl px-4 py-2">
+      <div class="w-8 h-8 bg-gradient-to-br from-teal-500 to-emerald-500 rounded-full flex items-center justify-center shadow shadow-teal-500/30">
+        <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z"/>
+        </svg>
+      </div>
+      <div>
+        <p class="text-sm font-bold text-gray-800 leading-tight">{{ session['name'] }}</p>
+        <p class="text-xs text-teal-600 font-medium leading-tight">Doctor</p>
+      </div>
+    </div>
+    <a href="{{ url_for('logout') }}"
+      class="flex items-center gap-1.5 text-sm text-red-400 hover:text-red-600 font-semibold px-3 py-1.5 rounded-xl hover:bg-red-50 transition-all">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/>
+      </svg>
+      Logout
+    </a>
+  </div>
+</header>
 
-        <table class="min-w-full bg-white shadow-lg rounded-lg overflow-hidden mb-8">
-            <thead class="bg-teal-500 text-white">
-                <tr>
-                    <th class="px-6 py-4 text-left">Medication</th>
-                    <th class="px-6 py-4 text-left">Dosage</th>
-                    <th class="px-6 py-4 text-left">Frequency</th>
-                    <th class="px-6 py-4 text-left">Medication Intake Times</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for med in medications %}
-                <tr class="text-center border-b">
-                    <td class="px-6 py-4">{{ med[3] }}</td>
-                    <td class="px-6 py-4">{{ med[4] }}</td>
-                    <td class="px-6 py-4">{{ med[5] }}</td>
-                    <td class="px-6 py-4 text-left">
-                        <ul class="list-none pl-0">
-                            {% for t in med[6] %}
-                                {% set time_parts = t.split(':') %}
-                                {% set hour = time_parts[0]|int %}
-                                {% set minute = time_parts[1] %}
-                                {% if hour > 12 %}
-                                    {% set formatted_time = (hour - 12) ~ ':' ~ minute ~ ' PM' %}
-                                {% elif hour == 12 %}
-                                    {% set formatted_time = hour ~ ':' ~ minute ~ ' PM' %}
-                                {% else %}
-                                    {% set formatted_time = hour ~ ':' ~ minute ~ ' AM' %}
-                                {% endif %}
-                                <li class="text-center">{{ formatted_time }}</li>
-                            {% endfor %}
-                        </ul>
-                    </td>
-                </tr>
+<div class="max-w-4xl mx-auto px-6 py-10">
+
+  <!-- Stats row -->
+  {% set ns = namespace(total=0, pending=0, completed=0) %}
+  {% for appt in appointments %}
+    {% set ns.total = ns.total + 1 %}
+    {% if appt[6] == 'Pending' %}{% set ns.pending = ns.pending + 1 %}{% endif %}
+    {% if appt[6] == 'Completed' %}{% set ns.completed = ns.completed + 1 %}{% endif %}
+  {% endfor %}
+
+  <div class="grid grid-cols-3 gap-4 mb-10 fade-in">
+    <div class="stat-card bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-11 h-11 bg-gradient-to-br from-teal-500 to-emerald-500 rounded-2xl flex items-center justify-center shadow shadow-teal-500/25">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/>
+          </svg>
+        </div>
+        <span class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Total</span>
+      </div>
+      <p class="text-3xl font-extrabold text-gray-800">{{ ns.total }}</p>
+      <p class="text-sm text-gray-400 font-medium mt-0.5">Appointments</p>
+    </div>
+    <div class="stat-card bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-11 h-11 bg-gradient-to-br from-yellow-400 to-orange-400 rounded-2xl flex items-center justify-center shadow shadow-yellow-400/25">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+          </svg>
+        </div>
+        <span class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Pending</span>
+      </div>
+      <p class="text-3xl font-extrabold text-gray-800">{{ ns.pending }}</p>
+      <p class="text-sm text-gray-400 font-medium mt-0.5">Need Review</p>
+    </div>
+    <div class="stat-card bg-white rounded-2xl border border-gray-100 p-5 shadow-sm">
+      <div class="flex items-center gap-3 mb-3">
+        <div class="w-11 h-11 bg-gradient-to-br from-blue-400 to-indigo-500 rounded-2xl flex items-center justify-center shadow shadow-blue-400/25">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+        </div>
+        <span class="text-xs font-semibold text-gray-400 uppercase tracking-wider">Done</span>
+      </div>
+      <p class="text-3xl font-extrabold text-gray-800">{{ ns.completed }}</p>
+      <p class="text-sm text-gray-400 font-medium mt-0.5">Completed</p>
+    </div>
+  </div>
+
+  <!-- Appointments section -->
+  <div class="flex items-center justify-between mb-5 fade-in" style="animation-delay:.05s">
+    <h2 class="text-lg font-extrabold text-gray-800">Patient Appointments</h2>
+    <div class="flex gap-1 bg-gray-100/80 rounded-2xl p-1">
+      <button onclick="filterAppts('all')" id="tab-all"
+        class="px-4 py-1.5 rounded-xl text-xs font-bold bg-white text-teal-600 shadow-sm transition-all">All</button>
+      <button onclick="filterAppts('pending')" id="tab-pending"
+        class="px-4 py-1.5 rounded-xl text-xs font-semibold text-gray-500 hover:text-gray-700 transition-all">Pending</button>
+      <button onclick="filterAppts('approved')" id="tab-approved"
+        class="px-4 py-1.5 rounded-xl text-xs font-semibold text-gray-500 hover:text-gray-700 transition-all">Approved</button>
+      <button onclick="filterAppts('completed')" id="tab-completed"
+        class="px-4 py-1.5 rounded-xl text-xs font-semibold text-gray-500 hover:text-gray-700 transition-all">Completed</button>
+    </div>
+  </div>
+
+  {% if appointments %}
+  <div class="space-y-4 mb-10" id="appt-list">
+    {% for appt in appointments %}
+    <div class="appt-card card-hover bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden fade-in"
+         data-status="{{ appt[6]|lower }}"
+         style="animation-delay:{{ (loop.index0 * 0.04 + 0.1)|string }}s">
+      <!-- Status accent -->
+      {% if appt[6] == 'Approved' %}<div class="h-1 bg-gradient-to-r from-green-400 to-emerald-400"></div>
+      {% elif appt[6] == 'Pending' %}<div class="h-1 bg-gradient-to-r from-yellow-400 to-orange-400"></div>
+      {% elif appt[6] == 'Completed' %}<div class="h-1 bg-gradient-to-r from-blue-400 to-indigo-400"></div>
+      {% elif appt[6] == 'Rejected' %}<div class="h-1 bg-gradient-to-r from-red-400 to-rose-400"></div>
+      {% endif %}
+
+      <div class="p-5">
+        <div class="flex items-start justify-between mb-4">
+          <div class="flex items-center gap-3">
+            <!-- Patient initials avatar -->
+            <div class="w-11 h-11 bg-gradient-to-br from-teal-100 to-emerald-100 rounded-2xl flex items-center justify-center flex-shrink-0 font-bold text-teal-700 text-sm">
+              {{ appt[1][:2]|upper }}
+            </div>
+            <div>
+              <h3 class="font-bold text-gray-800">{{ appt[1] }}</h3>
+              <div class="flex gap-3 mt-0.5 text-xs text-gray-400">
+                <span>Bru-HIMS: <span class="font-semibold text-gray-600">{{ appt[2] }}</span></span>
+                <span>IC: <span class="font-semibold text-gray-600">{{ appt[3] }}</span></span>
+              </div>
+            </div>
+          </div>
+          {% if appt[6] == 'Approved' %}<span class="px-3 py-1 bg-green-100 text-green-700 text-xs font-bold rounded-full">✓ Approved</span>
+          {% elif appt[6] == 'Pending' %}<span class="px-3 py-1 bg-yellow-100 text-yellow-700 text-xs font-bold rounded-full">⏳ Pending</span>
+          {% elif appt[6] == 'Completed' %}<span class="px-3 py-1 bg-blue-100 text-blue-700 text-xs font-bold rounded-full">✓ Completed</span>
+          {% elif appt[6] == 'Rejected' %}<span class="px-3 py-1 bg-red-100 text-red-700 text-xs font-bold rounded-full">✗ Rejected</span>
+          {% endif %}
+        </div>
+
+        <!-- Date/time row -->
+        <div class="flex gap-6 text-sm text-gray-500 mb-4 bg-gray-50 rounded-xl px-4 py-2.5">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-teal-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
+            </svg>
+            <span class="font-semibold text-gray-700">{{ appt[4] }}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-teal-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+            </svg>
+            <span class="font-semibold text-gray-700">{{ appt[5] }}</span>
+          </div>
+        </div>
+
+        <!-- Action buttons -->
+        <div class="flex gap-2">
+          <form method="POST" class="flex gap-2">
+            <input type="hidden" name="appointment_id" value="{{ appt[0] }}">
+            {% if appt[6] == 'Pending' %}
+              <button type="submit" name="action" value="approve"
+                class="px-4 py-2 bg-gradient-to-r from-teal-500 to-emerald-500 text-white text-xs font-bold rounded-xl shadow shadow-teal-500/25 hover:shadow-teal-500/40 hover:-translate-y-0.5 transition-all">
+                ✓ Approve
+              </button>
+              <button type="submit" name="action" value="reject"
+                class="px-4 py-2 border border-red-200 text-red-500 hover:bg-red-50 text-xs font-bold rounded-xl transition-all">
+                ✗ Reject
+              </button>
+            {% elif appt[6] == 'Approved' %}
+              <button type="submit" name="action" value="complete"
+                class="px-4 py-2 bg-gradient-to-r from-blue-500 to-indigo-500 text-white text-xs font-bold rounded-xl shadow shadow-blue-500/25 hover:-translate-y-0.5 transition-all">
+                Mark Complete
+              </button>
+              <button type="submit" name="action" value="pending"
+                class="px-4 py-2 border border-gray-200 text-gray-500 hover:bg-gray-50 text-xs font-bold rounded-xl transition-all">
+                Set Pending
+              </button>
+            {% elif appt[6] in ['Rejected','Completed'] %}
+              <button type="submit" name="action" value="pending"
+                class="px-4 py-2 border border-gray-200 text-gray-500 hover:bg-gray-50 text-xs font-bold rounded-xl transition-all">
+                Reopen as Pending
+              </button>
+            {% endif %}
+          </form>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div class="text-center py-12 bg-white rounded-2xl border border-gray-100 shadow-sm mb-10 fade-in" style="animation-delay:.1s">
+    <div class="w-14 h-14 bg-gradient-to-br from-teal-100 to-emerald-100 rounded-2xl flex items-center justify-center mx-auto mb-3">
+      <svg class="w-7 h-7 text-teal-400" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
+      </svg>
+    </div>
+    <p class="text-gray-500 font-semibold">No appointments yet</p>
+  </div>
+  {% endif %}
+
+  <!-- Medication search -->
+  <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden fade-in" style="animation-delay:.15s">
+    <div class="h-1 bg-gradient-to-r from-teal-400 via-emerald-400 to-cyan-400"></div>
+    <div class="p-6">
+      <h2 class="text-lg font-extrabold text-gray-800 mb-1">Patient Medication Lookup</h2>
+      <p class="text-sm text-gray-400 mb-5">Search by Bru-HIMS or IC to view prescriptions</p>
+
+      <form method="POST" class="flex gap-3">
+        <div class="flex-1 relative">
+          <svg class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
+          </svg>
+          <input type="text" name="search_query"
+            placeholder="Enter Bru-HIMS or IC number..."
+            class="w-full pl-11 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl text-sm text-gray-700 outline-none
+                   focus:bg-white focus:border-teal-400 focus:ring-2 focus:ring-teal-100 transition-all placeholder-gray-400">
+        </div>
+        <button type="submit"
+          class="px-6 py-3 bg-gradient-to-r from-teal-500 to-emerald-500 text-white font-bold rounded-2xl text-sm shadow shadow-teal-500/25 hover:shadow-teal-500/40 hover:-translate-y-0.5 transition-all">
+          Search
+        </button>
+      </form>
+
+      {% if medications is defined and medications %}
+      <div class="mt-6">
+        <div class="flex items-center gap-3 mb-5 p-4 bg-gradient-to-r from-teal-50 to-emerald-50 rounded-2xl border border-teal-100">
+          <div class="w-10 h-10 bg-gradient-to-br from-teal-500 to-emerald-500 rounded-full flex items-center justify-center shadow shadow-teal-500/30 font-bold text-white text-sm">
+            {{ medications[0][0][:2]|upper }}
+          </div>
+          <div>
+            <p class="font-bold text-gray-800 text-sm">{{ medications[0][0] }}</p>
+            <p class="text-xs text-teal-600 font-medium">Bru-HIMS: {{ medications[0][1] }} · IC: {{ medications[0][2] }}</p>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          {% for med in medications %}
+          <div class="card-hover flex items-start gap-4 bg-gray-50 rounded-2xl p-4 border border-gray-100">
+            <div class="w-10 h-10 bg-gradient-to-br from-teal-100 to-emerald-100 rounded-2xl flex items-center justify-center flex-shrink-0">
+              <svg class="w-5 h-5 text-teal-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0016.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 002 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"/>
+              </svg>
+            </div>
+            <div class="flex-1">
+              <div class="flex items-center justify-between mb-1">
+                <p class="font-bold text-gray-800 text-sm">{{ med[3] }}</p>
+                <span class="text-xs font-semibold bg-teal-100 text-teal-700 px-2.5 py-1 rounded-full">{{ med[5] }}x per day</span>
+              </div>
+              <p class="text-gray-500 text-xs mb-2.5 font-medium">{{ med[4] }}</p>
+              <div class="flex flex-wrap gap-1.5">
+                {% for t in med[6] %}
+                  {% set time_parts = t.split(':') %}
+                  {% set hour = time_parts[0]|int %}
+                  {% set minute = time_parts[1] %}
+                  {% if hour > 12 %}{% set fmt = (hour-12)|string~':'~minute~' PM' %}
+                  {% elif hour == 12 %}{% set fmt = '12:'~minute~' PM' %}
+                  {% else %}{% set fmt = hour|string~':'~minute~' AM' %}
+                  {% endif %}
+                  <span class="px-2.5 py-0.5 bg-white border border-teal-100 text-teal-700 text-xs font-semibold rounded-lg">{{ fmt }}</span>
                 {% endfor %}
-            </tbody>
-        </table>
-    {% elif medications is defined %}
-        <p class="text-red-500 font-semibold mb-8">No medications found for this patient.</p>
-    {% endif %}
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      {% elif medications is defined %}
+      <div class="mt-5 flex items-center gap-2.5 text-sm text-red-500 bg-red-50 rounded-2xl px-4 py-3 border border-red-100">
+        <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>
+        </svg>
+        No medications found for this patient.
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
 </div>
 
+<script>
+function filterAppts(status) {
+  const tabs = ['all','pending','approved','completed'];
+  tabs.forEach(s => {
+    document.getElementById('tab-'+s).className = s === status
+      ? 'px-4 py-1.5 rounded-xl text-xs font-bold bg-white text-teal-600 shadow-sm transition-all'
+      : 'px-4 py-1.5 rounded-xl text-xs font-semibold text-gray-500 hover:text-gray-700 transition-all';
+  });
+  document.querySelectorAll('.appt-card').forEach(card => {
+    card.style.display = (status === 'all' || card.dataset.status === status) ? '' : 'none';
+  });
+}
+</script>
 </body>
 </html>

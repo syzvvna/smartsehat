@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Appointments – smartSehat</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+* { font-family: 'Inter', sans-serif; }
+.g-text { background: linear-gradient(135deg,#0f766e,#059669); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+.btn-gradient { background:linear-gradient(135deg,#14b8a6,#10b981); box-shadow:0 4px 16px rgba(20,184,166,.35); transition:all .2s; }
+.btn-gradient:hover { background:linear-gradient(135deg,#0d9488,#059669); transform:translateY(-1px); box-shadow:0 8px 24px rgba(20,184,166,.45); }
+.card-hover { transition: all .2s cubic-bezier(.16,1,.3,1); }
+.card-hover:hover { transform: translateY(-3px); box-shadow: 0 12px 40px rgba(20,184,166,.12); }
+.stat-card { transition: all .2s ease; }
+.stat-card:hover { transform: translateY(-2px); }
+@keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+.fade-in { animation: fadeUp .4s cubic-bezier(.16,1,.3,1) both; }
+</style>
+</head>
+<body class="bg-gradient-to-br from-[#f0fdf9] via-white to-gray-50 min-h-screen">
+<div class="max-w-3xl mx-auto px-4 py-10">
+
+  <!-- Header -->
+  <div class="flex items-center justify-between mb-8 fade-in">
+    <div class="flex items-center gap-3">
+      <a href="/main" class="p-2 rounded-2xl text-gray-400 hover:text-teal-600 hover:bg-teal-50 transition-all hover:scale-110">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M19 12H5M12 19l-7-7 7-7"/>
+        </svg>
+      </a>
+      <div>
+        <h1 data-i18n="page-title" class="text-2xl font-extrabold text-gray-800">My Appointments</h1>
+        <p data-i18n="page-subtitle" class="text-sm text-gray-400 mt-0.5">Track and manage your visits</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-3">
+      <div class="flex items-center gap-1 bg-gray-100 rounded-xl p-0.5">
+        <button id="lang-en" onclick="setLang('en')"
+          class="px-3 py-1 rounded-lg text-xs font-bold bg-gradient-to-r from-teal-500 to-emerald-500 text-white shadow transition-all">EN</button>
+        <button id="lang-bm" onclick="setLang('bm')"
+          class="px-3 py-1 rounded-lg text-xs font-bold text-gray-400 hover:text-gray-600 transition-all">BM</button>
+      </div>
+      <a href="/main"
+        class="btn-gradient flex items-center gap-2 px-5 py-2.5 text-white text-sm font-bold rounded-2xl">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        <span data-i18n="btn-book-new">Book New</span>
+      </a>
+    </div>
+  </div>
+
+  {% if appointments %}
+  <!-- Stats row -->
+  {% set ns = namespace(upcoming=0, completed=0, rejected=0) %}
+  {% for appt in appointments %}
+    {% if appt[2] in ['Pending','Approved'] %}{% set ns.upcoming = ns.upcoming + 1 %}{% endif %}
+    {% if appt[2] == 'Completed' %}{% set ns.completed = ns.completed + 1 %}{% endif %}
+    {% if appt[2] == 'Rejected' %}{% set ns.rejected = ns.rejected + 1 %}{% endif %}
+  {% endfor %}
+
+  <div class="grid grid-cols-3 gap-4 mb-8 fade-in" style="animation-delay:.05s">
+    <div class="stat-card bg-white rounded-2xl border border-gray-100 p-4 text-center shadow-sm">
+      <div class="w-10 h-10 bg-gradient-to-br from-teal-500 to-emerald-500 rounded-2xl flex items-center justify-center mx-auto mb-2 shadow shadow-teal-500/30">
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
+        </svg>
+      </div>
+      <p class="text-2xl font-extrabold text-gray-800">{{ appointments|length }}</p>
+      <p class="text-xs text-gray-400 font-medium mt-0.5">Total</p>
+    </div>
+    <div class="stat-card bg-white rounded-2xl border border-gray-100 p-4 text-center shadow-sm">
+      <div class="w-10 h-10 bg-gradient-to-br from-yellow-400 to-orange-400 rounded-2xl flex items-center justify-center mx-auto mb-2 shadow shadow-yellow-400/30">
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+        </svg>
+      </div>
+      <p class="text-2xl font-extrabold text-gray-800">{{ ns.upcoming }}</p>
+      <p class="text-xs text-gray-400 font-medium mt-0.5">Upcoming</p>
+    </div>
+    <div class="stat-card bg-white rounded-2xl border border-gray-100 p-4 text-center shadow-sm">
+      <div class="w-10 h-10 bg-gradient-to-br from-blue-400 to-indigo-500 rounded-2xl flex items-center justify-center mx-auto mb-2 shadow shadow-blue-400/30">
+        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+      </div>
+      <p class="text-2xl font-extrabold text-gray-800">{{ ns.completed }}</p>
+      <p class="text-xs text-gray-400 font-medium mt-0.5">Completed</p>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Filter tabs -->
+  <div class="flex gap-1.5 mb-6 fade-in" style="animation-delay:.1s">
+    <button onclick="filterAppts('all')" id="tab-all"
+      class="px-5 py-2 rounded-2xl text-sm font-bold bg-gradient-to-r from-teal-500 to-emerald-500 text-white shadow shadow-teal-500/30 transition-all"><span data-i18n="tab-all">All</span></button>
+    <button onclick="filterAppts('pending')" id="tab-pending"
+      class="px-5 py-2 rounded-2xl text-sm font-semibold text-gray-500 hover:bg-gray-100 transition-all"><span data-i18n="tab-upcoming">Upcoming</span></button>
+    <button onclick="filterAppts('completed')" id="tab-completed"
+      class="px-5 py-2 rounded-2xl text-sm font-semibold text-gray-500 hover:bg-gray-100 transition-all"><span data-i18n="tab-completed">Completed</span></button>
+  </div>
+
+  {% if appointments %}
+  <div class="space-y-4" id="appt-list">
+    {% for appt in appointments %}
+    <div class="appt-card card-hover bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden fade-in"
+         data-status="{{ appt[2]|lower }}"
+         style="animation-delay:{{ loop.index0 * 0.05 + 0.15 }}s">
+      <!-- Status accent bar -->
+      {% if appt[2] == 'Approved' %}
+        <div class="h-1 bg-gradient-to-r from-green-400 to-emerald-400"></div>
+      {% elif appt[2] == 'Pending' %}
+        <div class="h-1 bg-gradient-to-r from-yellow-400 to-orange-400"></div>
+      {% elif appt[2] == 'Completed' %}
+        <div class="h-1 bg-gradient-to-r from-blue-400 to-indigo-400"></div>
+      {% elif appt[2] == 'Rejected' %}
+        <div class="h-1 bg-gradient-to-r from-red-400 to-rose-400"></div>
+      {% endif %}
+
+      <div class="p-5">
+        <!-- Doctor + status -->
+        <div class="flex items-start justify-between mb-3">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 bg-gradient-to-br from-teal-100 to-emerald-100 rounded-2xl flex items-center justify-center flex-shrink-0">
+              <svg class="w-5 h-5 text-teal-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8z"/>
+              </svg>
+            </div>
+            <div>
+              <h3 class="font-bold text-gray-800">{{ appt[3] }}</h3>
+              <p class="text-sm text-teal-600 font-medium">{{ appt[4] }}</p>
+            </div>
+          </div>
+          {% if appt[2] == 'Approved' %}
+            <span class="px-3 py-1 bg-green-100 text-green-700 text-xs font-bold rounded-full">✓ Confirmed</span>
+          {% elif appt[2] == 'Pending' %}
+            <span class="px-3 py-1 bg-yellow-100 text-yellow-700 text-xs font-bold rounded-full">⏳ Pending</span>
+          {% elif appt[2] == 'Completed' %}
+            <span class="px-3 py-1 bg-blue-100 text-blue-700 text-xs font-bold rounded-full">✓ Completed</span>
+          {% elif appt[2] == 'Rejected' %}
+            <span class="px-3 py-1 bg-red-100 text-red-700 text-xs font-bold rounded-full">✗ Rejected</span>
+          {% endif %}
+        </div>
+
+        <!-- Date & time -->
+        <div class="flex gap-6 text-sm text-gray-500 mb-4 bg-gray-50 rounded-xl px-4 py-2.5">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-teal-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
+            </svg>
+            <span class="font-medium">{{ appt[0] }}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-teal-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+            </svg>
+            <span class="font-medium">{{ appt[1] }}</span>
+          </div>
+        </div>
+
+        <!-- Actions -->
+        {% if appt[2] not in ['Completed','Rejected'] %}
+        <div class="flex gap-2">
+          <button class="px-4 py-1.5 border border-gray-200 rounded-xl text-xs font-semibold text-gray-600 hover:bg-gray-50 transition-all hover:border-gray-300">Reschedule</button>
+          <button class="px-4 py-1.5 border border-red-200 rounded-xl text-xs font-semibold text-red-400 hover:bg-red-50 transition-all">Cancel</button>
+        </div>
+        {% elif appt[2] == 'Completed' %}
+        <div class="flex gap-2">
+          <button class="px-4 py-1.5 border border-gray-200 rounded-xl text-xs font-semibold text-gray-500 hover:bg-gray-50 transition-all">View Details</button>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <!-- Empty state -->
+  <div class="text-center py-20 fade-in">
+    <div class="w-20 h-20 bg-gradient-to-br from-teal-100 to-emerald-100 rounded-3xl flex items-center justify-center mx-auto mb-5 shadow-inner">
+      <svg class="w-10 h-10 text-teal-400" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>
+      </svg>
+    </div>
+    <p class="text-gray-700 font-bold text-lg mb-1">No appointments yet</p>
+    <p class="text-gray-400 text-sm mb-6">Book one through the chat assistant</p>
+    <a href="/main" class="btn-gradient inline-block px-6 py-2.5 text-white text-sm font-bold rounded-2xl">Go to Chat</a>
+  </div>
+  {% endif %}
+
+</div>
+<script>
+const apptI18n = {
+  en: { 'page-title':'My Appointments','page-subtitle':'Track and manage your visits','btn-book-new':'Book New','tab-all':'All','tab-upcoming':'Upcoming','tab-completed':'Completed' },
+  bm: { 'page-title':'Temujanji Saya','page-subtitle':'Jejak dan urus lawatan anda','btn-book-new':'Buat Baru','tab-all':'Semua','tab-upcoming':'Akan Datang','tab-completed':'Selesai' }
+};
+function setLang(lang) {
+  localStorage.setItem('lang', lang);
+  ['en','bm'].forEach(l => {
+    document.getElementById('lang-'+l).className = l === lang
+      ? 'px-3 py-1 rounded-lg text-xs font-bold bg-gradient-to-r from-teal-500 to-emerald-500 text-white shadow transition-all'
+      : 'px-3 py-1 rounded-lg text-xs font-bold text-gray-400 hover:text-gray-600 transition-all';
+  });
+  const t = apptI18n[lang];
+  document.querySelectorAll('[data-i18n]').forEach(el => { if (t[el.getAttribute('data-i18n')]) el.textContent = t[el.getAttribute('data-i18n')]; });
+}
+document.addEventListener('DOMContentLoaded', () => setLang(localStorage.getItem('lang') || 'en'));
+
+function filterAppts(status) {
+  ['all','pending','completed'].forEach(s => {
+    document.getElementById('tab-'+s).className = s === status
+      ? 'px-5 py-2 rounded-2xl text-sm font-bold bg-gradient-to-r from-teal-500 to-emerald-500 text-white shadow shadow-teal-500/30 transition-all'
+      : 'px-5 py-2 rounded-2xl text-sm font-semibold text-gray-500 hover:bg-gray-100 transition-all';
+  });
+  document.querySelectorAll('.appt-card').forEach(card => {
+    const s = card.dataset.status;
+    const show = status === 'all'
+      || (status === 'completed' && s === 'completed')
+      || (status === 'pending'   && s !== 'completed');
+    card.style.display = show ? '' : 'none';
+  });
+}
+</script>
+</body>
+</html>

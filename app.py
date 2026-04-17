@@ -44,8 +44,17 @@ genai.configure(api_key=os.getenv("GEMINI_KEY"))
 # # Initialize history with the system prompt
 # history = [{"role": "system", "content": system_prompt}]
 
-# Create the model and start a chat session
-model = genai.GenerativeModel('gemini-1.5-flash')
+# Create the model with a health assistant system prompt
+model = genai.GenerativeModel(
+    'gemini-1.5-flash',
+    system_instruction=(
+        "You are smartSehat, a friendly AI health assistant for Brunei Darussalam's BruHIMS healthcare system. "
+        "You help patients with: understanding their medications, answering general health questions, and booking appointments. "
+        "To book an appointment, tell the user to type 'book appointment'. "
+        "Be concise, warm, and professional. Support both English and Bahasa Melayu. "
+        "Never diagnose or prescribe — always advise consulting a doctor for medical decisions."
+    )
+)
 chat = model.start_chat(history=[])
 
 # Function to book an appointment
@@ -129,9 +138,6 @@ def get_user_appointments(username):
 
 @app.route('/', methods=['GET', 'POST'])
 def login():
-    if 'user' in session:
-        return redirect(url_for('main'))
-
     login_type = 'patient'  # Default to 'patient' if not set
 
     if request.method == 'POST':
@@ -282,6 +288,44 @@ def main():
 
     return render_template('main_page.html',username=session['user'])
     
+@app.route('/appointments')
+def patient_appointments():
+    if 'user' not in session or session.get('type') != 'patient':
+        flash("Please log in as a patient to access this page.")
+        return redirect(url_for('login'))
+
+    user_id = session['user']
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT a.date, a.time, a.status, d.name, d.department
+        FROM appointment a
+        JOIN doctor d ON a.doctor_id = d.id
+        JOIN users u ON a.user_id = u.id
+        WHERE u.bruhims = %s OR u.ic = %s
+        ORDER BY a.date DESC, a.time DESC
+    """, (user_id, user_id))
+    appointments = cur.fetchall()
+    cur.close()
+    return render_template('appointments.html', appointments=appointments)
+
+@app.route('/medications')
+def patient_medications():
+    if 'user' not in session or session.get('type') != 'patient':
+        flash("Please log in as a patient to access this page.")
+        return redirect(url_for('login'))
+
+    user_id = session['user']
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT m.medicine_name, m.typical_dose, m.times_per_day, m.reminder_times
+        FROM user_medications m
+        JOIN users u ON m.user_id = u.id
+        WHERE u.bruhims = %s OR u.ic = %s
+    """, (user_id, user_id))
+    medications = cur.fetchall()
+    cur.close()
+    return render_template('medications.html', medications=medications)
+
 @app.route('/cancel_booking', methods=['POST'])
 def cancel_booking():
     # Reset session data to cancel booking
@@ -303,90 +347,175 @@ def cancel_booking():
     
 @app.route('/chat', methods=['POST'])
 def chat_with_gemini():
-    user_input = request.json.get('user_input')
+    user_input = (request.json.get('user_input') or '').strip()
     user = session.get('user')
 
-    # Check if user wants to cancel the booking
-    if "cancel" in user_input.lower() and "booking" in user_input.lower():
-        session['appointment_mode'] = False
-        session['appointment_data'] = {'location': None, 'date': None, 'time': None}
-        return jsonify({'chatbot_response': "The booking process has been canceled."})
-    
-     # Check if the user asks to view their appointments
-    if "show" in user_input.lower() and "bookings" in user_input.lower():
-        # Fetch the user's appointments from the database
-        appointment_data = get_user_appointments(user)
-        return jsonify({'chatbot_response': f"Here are your upcoming appointments:\n{appointment_data}"})
+    if not user_input:
+        return jsonify({'chatbot_response': 'Please type a message.'})
 
-
-    # Process the rest of the conversation (chatbot's normal responses)
-    response = chat.send_message(user_input)
-    chatbot_response = response.text
-
-    # Initialize session data if not set already
+    # Initialize session booking state
     if 'appointment_mode' not in session:
         session['appointment_mode'] = False
     if 'appointment_data' not in session:
-        session['appointment_data'] = {'location': None, 'date': None, 'time': None}
+        session['appointment_data'] = {'doctor_id': None, 'doctor_name': None, 'date': None, 'time': None}
 
-    # Activate appointment booking if user expresses intent
-    if not session['appointment_mode'] and "book" in user_input.lower() and "appointment" in user_input.lower():
+    txt = user_input.lower()
+
+    # ── Cancel booking ──────────────────────────────────────────────
+    if any(w in txt for w in ['cancel', 'batal']):
+        session['appointment_mode'] = False
+        session['appointment_data'] = {'doctor_id': None, 'doctor_name': None, 'date': None, 'time': None}
+        return jsonify({'chatbot_response': "Booking cancelled. How else can I help you? / Tempahan dibatalkan. Ada lagi yang boleh saya bantu?"})
+
+    # ── View appointments ────────────────────────────────────────────
+    if any(p in txt for p in ['show my bookings', 'my appointments', 'show bookings', 'temujanji saya', 'semak temujanji']):
+        try:
+            cur = conn.cursor()
+            cur.execute("""
+                SELECT d.name, d.department, a.date, a.time, a.status
+                FROM appointment a
+                JOIN doctor d ON a.doctor_id = d.id
+                JOIN users u ON a.user_id = u.id
+                WHERE u.bruhims = %s OR u.ic = %s
+                ORDER BY a.date DESC
+            """, (user, user))
+            rows = cur.fetchall()
+            cur.close()
+        except Exception as e:
+            return jsonify({'chatbot_response': f"Error fetching appointments: {e}"})
+
+        if rows:
+            lines = ["📋 **Your appointments:**\n"]
+            for r in rows:
+                lines.append(f"• Dr. {r[0]} ({r[1]}) — {r[2]} at {r[3]} [{r[4]}]")
+            return jsonify({'chatbot_response': '\n'.join(lines)})
+        return jsonify({'chatbot_response': "You have no appointments yet. Say **book appointment** to schedule one."})
+
+    # ── View medications ─────────────────────────────────────────────
+    if any(p in txt for p in ['my medication', 'my medicine', 'ubat saya', 'show medication', 'senarai ubat']):
+        try:
+            cur = conn.cursor()
+            cur.execute("""
+                SELECT m.medicine_name, m.typical_dose, m.times_per_day
+                FROM user_medications m
+                JOIN users u ON m.user_id = u.id
+                WHERE u.bruhims = %s OR u.ic = %s
+            """, (user, user))
+            meds = cur.fetchall()
+            cur.close()
+        except Exception as e:
+            return jsonify({'chatbot_response': f"Error fetching medications: {e}"})
+
+        if meds:
+            lines = ["💊 **Your medications:**\n"]
+            for m in meds:
+                lines.append(f"• {m[0]} — {m[1]} ({m[2]}x daily)")
+            return jsonify({'chatbot_response': '\n'.join(lines)})
+        return jsonify({'chatbot_response': "No medications on record. Your doctor will add them when prescribed."})
+
+    # ── Start appointment booking ────────────────────────────────────
+    if not session['appointment_mode'] and any(p in txt for p in ['book appointment', 'book an appointment', 'buat temujanji', 'tempah temujanji']):
         session['appointment_mode'] = True
-        session['appointment_data'] = {'location': None, 'date': None, 'time': None}
-        return jsonify({'chatbot_response': "Sure! Where would you like to book the appointment?"})
+        session['appointment_data'] = {'doctor_id': None, 'doctor_name': None, 'date': None, 'time': None}
+        try:
+            cur = conn.cursor()
+            cur.execute("SELECT id, name, department FROM doctor ORDER BY department, name")
+            doctors = cur.fetchall()
+            cur.close()
+        except Exception as e:
+            session['appointment_mode'] = False
+            return jsonify({'chatbot_response': f"Error loading doctors: {e}"})
 
-    # Continue with the booking process if in appointment mode
+        if not doctors:
+            session['appointment_mode'] = False
+            return jsonify({'chatbot_response': "No doctors available at the moment. Please try again later."})
+
+        session['doctor_list'] = [[d[0], d[1], d[2]] for d in doctors]
+        lines = ["I'll help you book an appointment! 📅\n\n**Available doctors:**\n"]
+        for i, d in enumerate(doctors, 1):
+            lines.append(f"{i}. Dr. {d[1]} — {d[2]}")
+        lines.append("\nPlease reply with the **number** of the doctor you'd like to see.")
+        return jsonify({'chatbot_response': '\n'.join(lines)})
+
+    # ── Continue booking flow ────────────────────────────────────────
     if session['appointment_mode']:
-        appointment_data = session['appointment_data']
+        appt = session['appointment_data']
 
-        # Ask for location, date, and time as before
-        if appointment_data['location'] is None:
-            appointment_data['location'] = user_input
-            session['appointment_data'] = appointment_data
-            return jsonify({'chatbot_response': "Got it! What date would you like the appointment?"})
-
-        if appointment_data['date'] is None:
+        # Step 1: pick doctor
+        if appt['doctor_id'] is None:
             try:
-                date = datetime.strptime(user_input.strip(), '%d-%m-%Y').date()
-                appointment_data['date'] = date.isoformat()
-                session['appointment_data'] = appointment_data
-                return jsonify({'chatbot_response': "Great! What time would you prefer?"})
+                choice = int(user_input.strip()) - 1
+                doctors = session.get('doctor_list', [])
+                if 0 <= choice < len(doctors):
+                    appt['doctor_id'] = doctors[choice][0]
+                    appt['doctor_name'] = doctors[choice][1]
+                    session['appointment_data'] = appt
+                    return jsonify({'chatbot_response': f"Great! **Dr. {appt['doctor_name']}** selected. ✅\n\nWhat date? Please use **DD-MM-YYYY** format (e.g. 25-04-2026)."})
+                else:
+                    return jsonify({'chatbot_response': f"Please enter a number between 1 and {len(doctors)}."})
             except ValueError:
-                return jsonify({'chatbot_response': "Please enter a valid date in DD-MM-YYYY format."})
+                return jsonify({'chatbot_response': "Please enter the doctor's number from the list above."})
 
-        if appointment_data['time'] is None:
+        # Step 2: date
+        if appt['date'] is None:
             try:
-                time = datetime.strptime(user_input.strip(), '%H:%M').time()
-                appointment_data['time'] = time.isoformat()
-                session['appointment_data'] = appointment_data
+                date_obj = datetime.strptime(user_input.strip(), '%d-%m-%Y').date()
+                appt['date'] = date_obj.isoformat()
+                session['appointment_data'] = appt
+                return jsonify({'chatbot_response': f"📅 Date set to **{date_obj.strftime('%d %B %Y')}**.\n\nWhat time works for you? Please use **HH:MM** format (e.g. 09:30)."})
             except ValueError:
-                return jsonify({'chatbot_response': "Please enter a valid time in HH:MM format."})
+                return jsonify({'chatbot_response': "Please enter a valid date in DD-MM-YYYY format (e.g. 25-04-2026)."})
 
-        if all(appointment_data.values()):
+        # Step 3: time
+        if appt['time'] is None:
+            try:
+                time_obj = datetime.strptime(user_input.strip(), '%H:%M').time()
+                appt['time'] = time_obj.isoformat()
+                session['appointment_data'] = appt
+            except ValueError:
+                return jsonify({'chatbot_response': "Please enter a valid time in HH:MM format (e.g. 09:30)."})
+
+        # Step 4: confirm & save
+        if appt['doctor_id'] and appt['date'] and appt['time']:
             try:
                 cur = conn.cursor()
-                cur.execute("""
-                    INSERT INTO appointments (username, appointment_location, appointment_date, appointment_time)
-                    VALUES (%s, %s, %s, %s)
-                """, (
-                    user,
-                    appointment_data['location'],
-                    appointment_data['date'],
-                    appointment_data['time']
-                ))
+                cur.execute("SELECT id FROM users WHERE bruhims = %s OR ic = %s", (user, user))
+                user_row = cur.fetchone()
+                if not user_row:
+                    cur.close()
+                    session['appointment_mode'] = False
+                    return jsonify({'chatbot_response': "Could not find your account. Please log out and log in again."})
+
+                cur.execute(
+                    "INSERT INTO appointment (user_id, doctor_id, date, time, status) VALUES (%s, %s, %s, %s, 'Pending')",
+                    (user_row[0], appt['doctor_id'], appt['date'], appt['time'])
+                )
                 conn.commit()
                 cur.close()
 
-                # Reset mode and data after successful booking
+                date_fmt = datetime.strptime(appt['date'], '%Y-%m-%d').strftime('%d %B %Y')
+                doctor_name = appt['doctor_name']
                 session['appointment_mode'] = False
-                session['appointment_data'] = {'location': None, 'date': None, 'time': None}
+                session['appointment_data'] = {'doctor_id': None, 'doctor_name': None, 'date': None, 'time': None}
 
-                return jsonify({'chatbot_response': "✅ Your appointment has been booked successfully!"})
+                return jsonify({'chatbot_response': (
+                    f"✅ **Appointment booked!**\n\n"
+                    f"**Doctor:** Dr. {doctor_name}\n"
+                    f"**Date:** {date_fmt}\n"
+                    f"**Time:** {appt['time']}\n"
+                    f"**Status:** Pending\n\n"
+                    f"Your doctor will confirm shortly. You can view it in **My Appointments**."
+                )})
             except Exception as e:
+                session['appointment_mode'] = False
                 return jsonify({'chatbot_response': f"❌ Failed to book appointment: {e}"})
 
-    # Default chatbot response
-    return jsonify({'chatbot_response': chatbot_response})
+    # ── General Gemini response ──────────────────────────────────────
+    try:
+        response = chat.send_message(user_input)
+        return jsonify({'chatbot_response': response.text})
+    except Exception as e:
+        return jsonify({'chatbot_response': "I'm having trouble connecting right now. Please try again in a moment."})
 
 @app.route('/logout')
 def logout():

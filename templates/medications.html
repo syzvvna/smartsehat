@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Medications – smartSehat</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+* { font-family: 'Inter', sans-serif; }
+.btn-taken { background:linear-gradient(135deg,#14b8a6,#10b981); box-shadow:0 4px 14px rgba(20,184,166,.35); transition:all .2s; }
+.btn-taken:hover { background:linear-gradient(135deg,#0d9488,#059669); transform:translateY(-1px); box-shadow:0 6px 20px rgba(20,184,166,.45); }
+.card-hover { transition: all .2s cubic-bezier(.16,1,.3,1); }
+.card-hover:hover { transform: translateY(-2px); box-shadow: 0 10px 35px rgba(20,184,166,.1); }
+@keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+.fade-in { animation: fadeUp .4s cubic-bezier(.16,1,.3,1) both; }
+</style>
+</head>
+<body class="bg-gradient-to-br from-[#f0fdf9] via-white to-gray-50 min-h-screen">
+<div class="max-w-3xl mx-auto px-4 py-10">
+
+  <!-- Header -->
+  <div class="flex items-center justify-between mb-8 fade-in">
+    <div class="flex items-center gap-3">
+      <a href="/main" class="p-2 rounded-2xl text-gray-400 hover:text-teal-600 hover:bg-teal-50 transition-all hover:scale-110">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M19 12H5M12 19l-7-7 7-7"/>
+        </svg>
+      </a>
+      <div>
+        <h1 data-i18n="page-title" class="text-2xl font-extrabold text-gray-800">My Medications</h1>
+        <p data-i18n="page-subtitle" class="text-sm text-gray-400 mt-0.5">Stay on top of your health</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-1 bg-gray-100 rounded-xl p-0.5">
+      <button id="lang-en" onclick="setLang('en')"
+        class="px-3 py-1 rounded-lg text-xs font-bold bg-gradient-to-r from-teal-500 to-emerald-500 text-white shadow transition-all">EN</button>
+      <button id="lang-bm" onclick="setLang('bm')"
+        class="px-3 py-1 rounded-lg text-xs font-bold text-gray-400 hover:text-gray-600 transition-all">BM</button>
+    </div>
+  </div>
+
+  {% if medications %}
+  <!-- Adherence banner -->
+  {% set total_doses = namespace(n=0) %}
+  {% for med in medications %}{% set total_doses.n = total_doses.n + med[2] %}{% endfor %}
+  <div class="fade-in mb-6" style="animation-delay:.05s">
+    <div class="bg-gradient-to-r from-teal-500 to-emerald-500 rounded-2xl p-5 text-white shadow-lg shadow-teal-500/25 relative overflow-hidden">
+      <div class="absolute right-4 top-0 opacity-10 text-8xl font-black">💊</div>
+      <div class="flex items-center justify-between relative">
+        <div>
+          <p class="text-teal-100 text-sm font-medium">Today's Overview</p>
+          <p class="text-3xl font-extrabold mt-0.5">{{ medications|length }} <span class="text-lg font-semibold">medications</span></p>
+          <p class="text-teal-100 text-sm mt-1">{{ total_doses.n }} doses scheduled today</p>
+        </div>
+        <div class="text-right">
+          <p class="text-teal-100 text-xs font-medium uppercase tracking-wider mb-1">Adherence</p>
+          <div class="w-24 h-2 bg-teal-400/40 rounded-full overflow-hidden">
+            <div class="h-2 bg-white rounded-full" style="width:0%"></div>
+          </div>
+          <p class="text-white text-xs mt-1 font-semibold">Track your intake</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Tabs -->
+  <div class="flex gap-1.5 mb-6 fade-in" style="animation-delay:.1s">
+    <button onclick="switchTab('today')" id="tab-today"
+      class="px-5 py-2 rounded-2xl text-sm font-bold bg-gradient-to-r from-teal-500 to-emerald-500 text-white shadow shadow-teal-500/30 transition-all">
+      <span data-i18n="tab-today">Today's Schedule</span>
+    </button>
+    <button onclick="switchTab('all')" id="tab-all"
+      class="px-5 py-2 rounded-2xl text-sm font-semibold text-gray-500 hover:bg-gray-100 transition-all">
+      <span data-i18n="tab-all">All Medications</span>
+    </button>
+  </div>
+
+  {% if medications %}
+
+  <!-- ── TODAY'S SCHEDULE ── -->
+  <div id="view-today" class="space-y-3">
+    {% for med in medications %}
+      {% for t in med[3] %}
+        {% set time_parts = t.split(':') %}
+        {% set hour = time_parts[0]|int %}
+        {% set minute = time_parts[1] %}
+        {% if hour > 12 %}{% set fmt = (hour-12)|string~':'~minute~' PM' %}
+        {% elif hour == 12 %}{% set fmt = '12:'~minute~' PM' %}
+        {% else %}{% set fmt = hour|string~':'~minute~' AM' %}
+        {% endif %}
+        <div class="card-hover bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden fade-in"
+             style="animation-delay:{{ (loop.index0 * 0.04 + 0.15)|string }}s">
+          <div class="h-0.5 bg-gradient-to-r from-yellow-400 to-orange-400"></div>
+          <div class="p-4 flex items-center gap-4">
+            <!-- Icon -->
+            <div class="w-12 h-12 bg-gradient-to-br from-yellow-100 to-orange-100 rounded-2xl flex items-center justify-center flex-shrink-0">
+              <svg class="w-6 h-6 text-yellow-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+              </svg>
+            </div>
+            <!-- Info -->
+            <div class="flex-1 min-w-0">
+              <p class="font-bold text-gray-800 text-sm">{{ med[0] }}</p>
+              <p class="text-gray-400 text-xs mt-0.5">{{ med[1] }} • {{ fmt }} • {{ med[2] }}x per day</p>
+            </div>
+            <!-- Actions -->
+            <div class="flex items-center gap-2 flex-shrink-0">
+              <span class="px-2.5 py-1 bg-yellow-100 text-yellow-700 text-xs font-bold rounded-full">Pending</span>
+              <button class="btn-taken flex items-center gap-1.5 px-3 py-1.5 text-white text-xs font-bold rounded-xl">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                  <polyline points="20 6 9 17 4 12"/>
+                </svg>
+                Mark as Taken
+              </button>
+              <button class="px-3 py-1.5 border border-gray-200 text-gray-500 text-xs font-bold rounded-xl hover:bg-gray-50 transition-colors">Skip</button>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    {% endfor %}
+  </div>
+
+  <!-- ── ALL MEDICATIONS ── -->
+  <div id="view-all" class="space-y-3 hidden">
+    {% for med in medications %}
+    <div class="card-hover bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden fade-in"
+         style="animation-delay:{{ (loop.index0 * 0.05 + 0.15)|string }}s">
+      <div class="h-0.5 bg-gradient-to-r from-teal-400 to-emerald-400"></div>
+      <div class="p-5 flex items-start gap-4">
+        <div class="w-12 h-12 bg-gradient-to-br from-teal-100 to-emerald-100 rounded-2xl flex items-center justify-center flex-shrink-0 shadow-inner">
+          <svg class="w-6 h-6 text-teal-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0016.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 002 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"/>
+          </svg>
+        </div>
+        <div class="flex-1">
+          <div class="flex items-center justify-between mb-1">
+            <p class="font-bold text-gray-800">{{ med[0] }}</p>
+            <span class="text-xs font-semibold text-gray-400 bg-gray-100 px-2.5 py-1 rounded-full">{{ med[2] }}x daily</span>
+          </div>
+          <p class="text-gray-500 text-sm mb-3 font-medium">{{ med[1] }}</p>
+          <div class="flex flex-wrap gap-1.5">
+            {% for t in med[3] %}
+              {% set time_parts = t.split(':') %}
+              {% set hour = time_parts[0]|int %}
+              {% set minute = time_parts[1] %}
+              {% if hour > 12 %}{% set fmt = (hour-12)|string~':'~minute~' PM' %}
+              {% elif hour == 12 %}{% set fmt = '12:'~minute~' PM' %}
+              {% else %}{% set fmt = hour|string~':'~minute~' AM' %}
+              {% endif %}
+              <span class="px-3 py-1 bg-gradient-to-r from-teal-50 to-emerald-50 text-teal-700 text-xs font-semibold rounded-xl border border-teal-100">{{ fmt }}</span>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div class="text-center py-20 fade-in">
+    <div class="w-20 h-20 bg-gradient-to-br from-teal-100 to-emerald-100 rounded-3xl flex items-center justify-center mx-auto mb-5 shadow-inner">
+      <svg class="w-10 h-10 text-teal-400" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+        <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0016.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 002 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"/>
+      </svg>
+    </div>
+    <p class="text-gray-700 font-bold text-lg mb-1">No medications on record</p>
+    <p class="text-gray-400 text-sm">Your doctor will add medications when prescribed</p>
+  </div>
+  {% endif %}
+
+</div>
+<script>
+const medI18n = {
+  en: { 'page-title':'My Medications','page-subtitle':'Stay on top of your health','tab-today':"Today's Schedule",'tab-all':'All Medications' },
+  bm: { 'page-title':'Ubat-ubatan Saya','page-subtitle':'Jaga kesihatan anda','tab-today':'Jadual Hari Ini','tab-all':'Semua Ubat' }
+};
+function setLang(lang) {
+  localStorage.setItem('lang', lang);
+  ['en','bm'].forEach(l => {
+    document.getElementById('lang-'+l).className = l === lang
+      ? 'px-3 py-1 rounded-lg text-xs font-bold bg-gradient-to-r from-teal-500 to-emerald-500 text-white shadow transition-all'
+      : 'px-3 py-1 rounded-lg text-xs font-bold text-gray-400 hover:text-gray-600 transition-all';
+  });
+  const t = medI18n[lang];
+  document.querySelectorAll('[data-i18n]').forEach(el => { if (t[el.getAttribute('data-i18n')]) el.textContent = t[el.getAttribute('data-i18n')]; });
+}
+document.addEventListener('DOMContentLoaded', () => setLang(localStorage.getItem('lang') || 'en'));
+
+function switchTab(tab) {
+  const isToday = tab === 'today';
+  document.getElementById('tab-today').className = isToday
+    ? 'px-5 py-2 rounded-2xl text-sm font-bold bg-gradient-to-r from-teal-500 to-emerald-500 text-white shadow shadow-teal-500/30 transition-all'
+    : 'px-5 py-2 rounded-2xl text-sm font-semibold text-gray-500 hover:bg-gray-100 transition-all';
+  document.getElementById('tab-all').className = !isToday
+    ? 'px-5 py-2 rounded-2xl text-sm font-bold bg-gradient-to-r from-teal-500 to-emerald-500 text-white shadow shadow-teal-500/30 transition-all'
+    : 'px-5 py-2 rounded-2xl text-sm font-semibold text-gray-500 hover:bg-gray-100 transition-all';
+  document.getElementById('view-today').classList.toggle('hidden', !isToday);
+  document.getElementById('view-all').classList.toggle('hidden',  isToday);
+}
+</script>
+</body>
+</html>

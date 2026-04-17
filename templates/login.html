@@ -3,279 +3,383 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>smartSehat - Your Healthcare Companion</title>
+<title>smartSehat</title>
 <script src="https://cdn.tailwindcss.com"></script>
-<script>
-tailwind.config = {
-    theme: {
-        extend: {
-            colors: {
-                background: '#ffffff',
-                foreground: '#2d3748',
-                primary: '#4DB6AC',
-                'primary-foreground': '#ffffff',
-                secondary: '#E8F5E9',
-                'secondary-foreground': '#00796B',
-                muted: '#f7fafc',
-                'muted-foreground': '#718096',
-                accent: '#B2DFDB',
-                'accent-foreground': '#00796B',
-                destructive: '#e53e3e',
-                'destructive-foreground': '#ffffff',
-                border: 'rgba(0, 0, 0, 0.15)',
-                input: 'transparent',
-                'input-background': '#f7fafc',
-                'switch-background': '#cbd5e0',
-                ring: '#4DB6AC',
-            },
-            borderRadius: {
-                DEFAULT: '0.75rem',
-                sm: 'calc(0.75rem - 4px)',
-                md: 'calc(0.75rem - 2px)',
-                lg: '0.75rem',
-                xl: 'calc(0.75rem + 4px)',
-            },
-            fontSize: {
-                base: '18px',
-            }
-        }
-    }
-}
-</script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-body { font-family: 'Inter', sans-serif; font-size: 18px; }
-h1 { font-size: 1.5rem; font-weight: 600; line-height: 1.5; }
-h2 { font-size: 1.25rem; font-weight: 600; line-height: 1.5; }
-h3 { font-size: 1.125rem; font-weight: 600; line-height: 1.5; }
-h4 { font-size: 1rem; font-weight: 600; line-height: 1.5; }
-p { font-size: 1rem; font-weight: 400; line-height: 1.5; }
-label { font-size: 1rem; font-weight: 600; line-height: 1.5; }
-button { font-size: 1rem; font-weight: 600; line-height: 1.5; }
-input { font-size: 1rem; font-weight: 400; line-height: 1.5; }
-.animate-pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
-@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }
-.animate-bounce { animation: bounce 1s infinite; }
-@keyframes bounce { 0%, 100% { transform: translateY(-25%); animation-timing-function: cubic-bezier(0.8,0,1,1); } 50% { transform: none; animation-timing-function: cubic-bezier(0,0,0.2,1); } }
+* { font-family: 'Inter', sans-serif; }
+
+/* Animated background blobs */
+.blob { position: fixed; border-radius: 50%; filter: blur(80px); pointer-events: none; z-index: 0; }
+.blob-1 { width: 600px; height: 600px; background: radial-gradient(circle, rgba(20,184,166,.18) 0%, transparent 70%);
+          top: -200px; left: -200px; animation: blob1 18s ease-in-out infinite; }
+.blob-2 { width: 500px; height: 500px; background: radial-gradient(circle, rgba(16,185,129,.14) 0%, transparent 70%);
+          bottom: -150px; right: -150px; animation: blob2 14s ease-in-out infinite; }
+.blob-3 { width: 350px; height: 350px; background: radial-gradient(circle, rgba(6,182,212,.12) 0%, transparent 70%);
+          top: 40%; right: 25%; animation: blob3 20s ease-in-out infinite; }
+@keyframes blob1 { 0%,100%{transform:translate(0,0) scale(1)}  40%{transform:translate(60px,-40px) scale(1.1)}  70%{transform:translate(-30px,50px) scale(.95)} }
+@keyframes blob2 { 0%,100%{transform:translate(0,0) scale(1)}  50%{transform:translate(-50px,-40px) scale(1.08)} }
+@keyframes blob3 { 0%,100%{transform:translate(0,0)}           33%{transform:translate(40px,-30px)} 66%{transform:translate(-40px,30px)} }
+
+/* Gradient text */
+.g-text { background: linear-gradient(135deg, #0f766e 0%, #059669 50%, #0891b2 100%);
+          -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+
+/* Gradient button */
+.btn-primary { background: linear-gradient(135deg, #14b8a6, #10b981);
+               box-shadow: 0 4px 20px rgba(20,184,166,.35); transition: all .2s ease; }
+.btn-primary:hover { background: linear-gradient(135deg, #0d9488, #059669);
+                     box-shadow: 0 8px 28px rgba(20,184,166,.45); transform: translateY(-1px); }
+
+/* Glass nav */
+.glass-nav { background: rgba(255,255,255,.75); backdrop-filter: blur(20px);
+             -webkit-backdrop-filter: blur(20px); border-bottom: 1px solid rgba(255,255,255,.6); }
+
+/* Input focus */
+.input-field { transition: all .2s ease; }
+.input-field:focus { background: #fff; box-shadow: 0 0 0 3px rgba(20,184,166,.15), 0 1px 6px rgba(20,184,166,.1); outline: none; }
+
+/* Tab active */
+.tab-active   { background: linear-gradient(135deg,#14b8a6,#10b981); color:#fff; box-shadow: 0 2px 8px rgba(20,184,166,.3); }
+.tab-inactive { background: transparent; color: #6b7280; }
+
+/* Card entrance */
+@keyframes slideUp { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+.auth-card { animation: slideUp .4s cubic-bezier(.16,1,.3,1) both; }
 </style>
 </head>
-<body class="bg-white text-foreground">
+<body class="bg-[#f0fdf9] min-h-screen overflow-x-hidden">
 
-<!-- Welcome Page -->
-<div id="welcome-page" class="min-h-screen">
-    <header class="w-full px-8 py-6 flex items-center justify-between">
-        <div class="flex items-center">
-            <div class="w-12 h-12 bg-gradient-to-br from-primary to-[#00796B] rounded-2xl flex items-center justify-center shadow-lg">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor">
+<!-- Animated blobs -->
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+<div class="blob blob-3"></div>
+
+<!-- ════════ WELCOME PAGE ════════ -->
+<div id="welcome-page" class="relative z-10">
+
+  <!-- Glassmorphism nav -->
+  <header class="glass-nav sticky top-0 z-20 w-full px-8 py-4 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 bg-gradient-to-br from-teal-500 to-emerald-500 rounded-2xl flex items-center justify-center shadow-lg shadow-teal-500/30">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+      </div>
+      <span class="text-xl font-bold text-gray-800">smartSehat</span>
+    </div>
+    <div class="flex items-center gap-2 bg-white/80 rounded-2xl p-1 shadow-sm border border-gray-100">
+      <button id="lang-en" onclick="setLang('en')"
+        class="px-4 py-1.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-teal-500 to-emerald-500 text-white shadow transition-all">EN</button>
+      <button id="lang-bm" onclick="setLang('bm')"
+        class="px-4 py-1.5 rounded-xl text-sm font-semibold text-gray-400 hover:text-gray-600 transition-all">BM</button>
+    </div>
+  </header>
+
+  <main class="container mx-auto px-8 py-12">
+    <div class="grid lg:grid-cols-2 gap-16 items-center min-h-[82vh]">
+
+      <!-- Left: hero -->
+      <div class="space-y-8">
+        <!-- Feature badges -->
+        <div class="flex flex-wrap gap-2">
+          <span class="px-3 py-1 bg-teal-50 border border-teal-200 text-teal-700 text-xs font-semibold rounded-full flex items-center gap-1.5">🤖 AI-Powered</span>
+          <span class="px-3 py-1 bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold rounded-full flex items-center gap-1.5">🔒 Secure</span>
+          <span class="px-3 py-1 bg-cyan-50 border border-cyan-200 text-cyan-700 text-xs font-semibold rounded-full flex items-center gap-1.5">⚡ Real-time</span>
+        </div>
+
+        <div>
+          <p id="hero-eyebrow" class="text-teal-600 text-sm font-semibold mb-3 uppercase tracking-wider">Your smart healthcare companion</p>
+          <h1 class="text-5xl font-extrabold text-gray-900 leading-tight mb-5">
+            <span id="hero-title-1">Healthcare made</span><br><span id="hero-title-2" class="g-text">simple</span>
+          </h1>
+          <p id="hero-desc" class="text-gray-500 text-lg leading-relaxed max-w-md">
+            Chat with our AI assistant for appointments, medication reminders, and health guidance
+          </p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-4">
+          <button onclick="showAuth('patient')"
+            class="btn-primary px-8 py-3.5 text-white font-bold rounded-2xl text-base">
+            <span id="btn-patient">Sign In as Patient</span>
+          </button>
+          <button onclick="showAuth('doctor')"
+            class="px-8 py-3.5 border-2 border-teal-500 text-teal-600 font-bold rounded-2xl hover:bg-teal-50 hover:-translate-y-0.5 transition-all text-base">
+            <span id="btn-doctor">Sign In as Doctor</span>
+          </button>
+        </div>
+
+        <a href="#" id="hero-link" class="text-gray-400 hover:text-teal-500 text-sm underline transition-colors">Healthcare provider? Learn more →</a>
+      </div>
+
+      <!-- Right: illustration -->
+      <div class="flex justify-center lg:justify-end">
+        <div class="relative max-w-sm w-full">
+          <div class="absolute inset-0 bg-gradient-to-br from-teal-200/50 to-emerald-200/50 rounded-3xl transform rotate-6 scale-95"></div>
+          <div class="absolute inset-0 bg-gradient-to-br from-emerald-200/30 to-cyan-200/30 rounded-3xl transform -rotate-3 scale-98"></div>
+          <div class="relative bg-white/90 backdrop-blur-sm rounded-3xl shadow-2xl shadow-teal-500/10 p-10 border border-white/80">
+            <!-- Inner illustration -->
+            <div class="flex justify-center mb-6">
+              <div class="relative">
+                <div class="w-36 h-36 bg-gradient-to-br from-teal-100 to-emerald-100 rounded-full flex items-center justify-center shadow-xl shadow-teal-500/20">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-16 h-16 text-teal-500" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-                </svg>
-            </div>
-            <div class="ml-3">
-                <h1 class="text-2xl font-bold text-[#00796B]">smartSehat</h1>
-            </div>
-        </div>
-    </header>
-
-    <main class="flex-1">
-        <div class="container mx-auto px-8 py-16">
-            <div class="grid lg:grid-cols-2 gap-16 items-center min-h-[80vh]">
-                <div class="space-y-8">
-                    <div>
-                        <p class="text-muted-foreground mb-4">Your smart healthcare companion</p>
-                        <h2 class="text-4xl lg:text-5xl font-bold text-foreground mb-6 leading-tight">Healthcare made simple</h2>
-                        <p class="text-xl text-muted-foreground leading-relaxed mb-8">Chat with our AI assistant for appointments, medication reminders, and health guidance</p>
-                    </div>
-                    <div class="flex flex-col sm:flex-row gap-4 max-w-lg">
-                        <button id="login-patient-btn" class="h-14 px-8 bg-primary hover:bg-[#00796B] text-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-200 flex-1">Sign In as Patient</button>
-                        <button id="login-doctor-btn" class="h-14 px-8 bg-primary hover:bg-[#00796B] text-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-200 flex-1">Sign In as Doctor</button>
-                    </div>
-                    <div class="pt-8">
-                        <a href="#" class="text-muted-foreground hover:text-primary underline transition-colors duration-200">Healthcare provider? Learn more</a>
-                    </div>
+                  </svg>
                 </div>
-
-                <div class="flex justify-center lg:justify-end">
-                    <div class="relative">
-                        <div class="absolute inset-0 bg-gradient-to-br from-secondary/30 to-accent/30 rounded-3xl transform rotate-6"></div>
-                        <div class="absolute inset-0 bg-gradient-to-br from-accent/20 to-secondary/20 rounded-3xl transform -rotate-3"></div>
-                        <div class="relative bg-white rounded-3xl shadow-2xl p-12 max-w-md">
-                            <div class="relative mb-8 flex justify-center">
-                                <div class="relative">
-                                    <div class="w-40 h-40 bg-gradient-to-br from-secondary to-accent rounded-full flex items-center justify-center shadow-xl">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-20 h-20 text-primary" viewBox="0 0 24 24" fill="currentColor">
-                                            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-                                        </svg>
-                                    </div>
-                                    <div class="absolute -top-3 -right-3 w-16 h-16 bg-primary rounded-full flex items-center justify-center shadow-lg">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-white" viewBox="0 0 24 24" fill="currentColor">
-                                            <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/>
-                                        </svg>
-                                    </div>
-                                    <div class="absolute -bottom-4 -left-4 w-20 h-20 bg-white rounded-full flex items-center justify-center shadow-xl border-4 border-secondary">
-                                        <div class="text-3xl">👋</div>
-                                    </div>
-                                    <div class="absolute top-8 left-12 w-10 h-10 bg-accent rounded-full flex items-center justify-center shadow-md animate-pulse">
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-secondary-foreground" viewBox="0 0 24 24" fill="currentColor">
-                                            <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/>
-                                        </svg>
-                                    </div>
-                                    <div class="absolute bottom-8 right-16 w-8 h-8 bg-secondary rounded-full flex items-center justify-center shadow-md animate-pulse delay-1000">
-                                        <div class="w-2 h-2 bg-primary rounded-full"></div>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="bg-secondary/50 rounded-2xl p-4 text-center">
-                                <p class="text-sm text-secondary-foreground mb-2">💬 "How can I help with your healthcare today?"</p>
-                                <div class="w-full h-2 bg-primary/20 rounded-full">
-                                    <div class="w-3/4 h-2 bg-primary rounded-full animate-pulse"></div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                <div class="absolute -top-2 -right-2 w-12 h-12 bg-gradient-to-br from-teal-500 to-emerald-500 rounded-full flex items-center justify-center shadow-lg shadow-teal-500/40 animate-bounce">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/>
+                  </svg>
                 </div>
+                <div class="absolute -bottom-3 -left-3 w-14 h-14 bg-white rounded-full flex items-center justify-center shadow-xl border-4 border-emerald-100 text-2xl">👋</div>
+              </div>
             </div>
+            <div class="bg-gradient-to-br from-teal-50 to-emerald-50 rounded-2xl p-4 text-center border border-teal-100/60">
+              <p id="chat-quote" class="text-sm text-teal-700 font-medium">💬 "How can I help with your healthcare today?"</p>
+              <div class="mt-3 w-full h-1.5 bg-teal-100 rounded-full overflow-hidden">
+                <div class="h-1.5 bg-gradient-to-r from-teal-400 to-emerald-400 rounded-full" style="width:75%;animation:pulse 2s cubic-bezier(.4,0,.6,1) infinite"></div>
+              </div>
+            </div>
+          </div>
         </div>
-    </main>
+      </div>
+
+    </div>
+  </main>
 </div>
 
 
-<!-- Auth Page -->
-<div id="auth-page" class="min-h-screen hidden flex flex-col items-center justify-center p-4">
-    <button id="back-btn" class="mb-6 text-muted-foreground">← Back to Home</button>
+<!-- ════════ AUTH PAGE ════════ -->
+<div id="auth-page" class="hidden relative z-10 min-h-screen flex flex-col items-center justify-center px-4 py-12">
 
-      <!-- Flash Messages -->
-        {% with messages = get_flashed_messages() %}
-            {% if messages %}
-                <div class="bg-red-500 text-white p-4 rounded-lg mb-4">
-                    <ul>
-                        {% for message in messages %}
-                            <li>{{ message }}</li>
-                        {% endfor %}
-                    </ul>
-                </div>
-            {% endif %}
-        {% endwith %}
-        
-    <form id="auth-form" class="space-y-4 bg-white p-6 rounded-xl shadow-lg w-full max-w-md" method="POST" action="/">
-        <h2 class="text-2xl font-semibold" id="auth-title">Welcome</h2>
-        <p class="text-muted-foreground" id="auth-subtitle">Sign in to your health companion</p>
+  <button onclick="showWelcome()"
+    class="mb-6 text-gray-400 hover:text-teal-600 text-sm flex items-center gap-1.5 transition-colors group">
+    <svg class="w-4 h-4 group-hover:-translate-x-1 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <path d="M19 12H5M12 19l-7-7 7-7"/>
+    </svg>
+    <span id="back-home">Back to Home</span>
+  </button>
 
-        <!-- Login Method for Patients -->
-        <div id="login-method-section" class="space-y-2">
-            <label>Login Method</label>
-            <div class="grid grid-cols-2 gap-2">
-                <button type="button" id="bruhims-tab" class="bg-primary text-white rounded-md">Bru-HIMS</button>
-                <button type="button" id="icnumber-tab" class="rounded-md">IC Number</button>
-            </div>
+  {% with messages = get_flashed_messages() %}
+    {% if messages %}
+      <div class="w-full max-w-sm mb-4 bg-red-50 border border-red-200 text-red-600 text-sm rounded-2xl px-4 py-3" id="flash-messages">
+        {% for msg in messages %}<p>{{ msg }}</p>{% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <!-- Card -->
+  <div class="auth-card bg-white/90 backdrop-blur-sm rounded-3xl shadow-2xl shadow-teal-500/10 w-full max-w-sm overflow-hidden border border-white/80">
+    <!-- Gradient stripe -->
+    <div class="h-1.5 bg-gradient-to-r from-teal-400 via-emerald-400 to-cyan-400"></div>
+    <div class="p-8">
+      <form method="POST" action="/">
+
+        <div class="mb-7">
+          <h2 id="form-title" class="text-2xl font-bold text-gray-800 mb-1">Welcome Back</h2>
+          <p id="form-subtitle" class="text-gray-400 text-sm">Sign in to your health companion</p>
         </div>
 
-        <!-- User ID -->
-        <div class="space-y-2">
-            <label id="user-id-label">Bru-HIMS</label>
-            <input id="userId" name="userId" type="text" placeholder="Enter your Bru-HIMS number" required
-                class="w-full h-12 border rounded-md px-3">
-            <input type="hidden" id="patientIdType" name="patientIdType" value="bruhims">
+        <!-- Login method (patient only) -->
+        <div id="login-method-section" class="mb-5">
+          <p id="method-label" class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Login Method</p>
+          <div class="flex bg-gray-100 rounded-2xl p-1 gap-1">
+            <button type="button" id="bruhims-tab" onclick="setMethod('bruhims')"
+              class="flex-1 py-2.5 text-sm font-semibold rounded-xl transition-all tab-active">Bru-HIMS</button>
+            <button type="button" id="ic-tab" onclick="setMethod('ic')"
+              class="flex-1 py-2.5 text-sm font-semibold rounded-xl transition-all tab-inactive">IC Number</button>
+          </div>
         </div>
 
-        <!-- Password -->
-        <div class="space-y-2">
-            <label>Password</label>
-            <input id="password" name="password" type="password" placeholder="Enter your password" required
-                class="w-full h-12 border rounded-md px-3">
+        <div class="mb-4">
+          <label id="id-label" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Bru-HIMS</label>
+          <input id="userId" name="userId" type="text" placeholder="BRHIMS123456" required
+            class="input-field w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl text-sm text-gray-700 placeholder-gray-400">
+          <input type="hidden" id="patientIdType" name="patientIdType" value="bruhims">
         </div>
 
-        <!-- Hidden field to detect patient/doctor -->
+        <div class="mb-7">
+          <label id="lbl-password" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Password</label>
+          <input name="password" type="password" placeholder="••••••••••" required
+            class="input-field w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl text-sm text-gray-700 placeholder-gray-400">
+        </div>
+
         <input type="hidden" id="loginType" name="loginType" value="patient">
 
-        <button type="submit" class="w-full h-12 bg-primary text-white rounded-md">Sign In</button>
-    </form>
+        <button type="submit"
+          class="btn-primary w-full py-3.5 text-white font-bold rounded-2xl text-sm"><span id="btn-submit">Sign In</span></button>
+
+        <div id="patient-extras">
+          <p class="text-center text-sm mt-5">
+            <a href="#" id="forgot" class="text-teal-500 hover:text-teal-600 font-semibold transition-colors">Forgot Password?</a>
+          </p>
+          <div class="flex items-center gap-3 my-5">
+            <div class="flex-1 h-px bg-gray-100"></div>
+            <span class="text-xs text-gray-400">or</span>
+            <div class="flex-1 h-px bg-gray-100"></div>
+          </div>
+          <div class="text-center space-y-1">
+            <p id="no-account" class="text-sm text-gray-400">Don't have an account?</p>
+            <a href="#" id="create-acct" class="text-teal-500 hover:text-teal-600 font-bold text-sm transition-colors">Create Account</a>
+          </div>
+        </div>
+
+        <!-- Test credentials -->
+        <div id="test-creds" class="mt-6 rounded-2xl p-4 bg-gradient-to-br from-teal-50 to-emerald-50 border border-teal-200/60">
+          <div class="flex items-center gap-2 mb-3">
+            <div class="w-5 h-5 bg-teal-100 rounded-full flex items-center justify-center flex-shrink-0">
+              <svg class="w-3 h-3 text-teal-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>
+              </svg>
+            </div>
+            <span id="test-creds-label" class="text-xs font-bold text-teal-700 uppercase tracking-wider">Test Credentials</span>
+          </div>
+          <p id="cred-label" class="text-xs text-gray-500 mb-2 font-medium">Patient Account</p>
+          <div id="cred-values" class="flex flex-wrap gap-2">
+            <span class="bg-white shadow-sm border border-gray-200 rounded-xl px-3 py-1 text-xs font-mono text-gray-700">143</span>
+            <span class="bg-white shadow-sm border border-gray-200 rounded-xl px-3 py-1 text-xs font-mono text-gray-700">123</span>
+          </div>
+          <p id="cred-note" class="text-xs text-gray-400 mt-2">(Bru-HIMS · Password)</p>
+        </div>
+
+      </form>
+    </div>
+  </div>
 </div>
+
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-    const welcomePage = document.getElementById('welcome-page');
-    const authPage = document.getElementById('auth-page');
-    const loginBtns = document.querySelectorAll('#login-patient-btn, #login-doctor-btn');
-    const backBtn = document.getElementById('back-btn');
+const i18n = {
+  en: {
+    'nav-tagline':    'Your smart healthcare companion',
+    'hero-eyebrow':   'Your smart healthcare companion',
+    'hero-title-1':   'Healthcare made',
+    'hero-title-2':   'simple',
+    'hero-desc':      'Chat with our AI assistant for appointments, medication reminders, and health guidance',
+    'btn-patient':    'Sign In as Patient',
+    'btn-doctor':     'Sign In as Doctor',
+    'hero-link':      'Healthcare provider? Learn more →',
+    'chat-quote':     '💬 "How can I help with your healthcare today?"',
+    'back-home':      '← Back to Home',
+    'form-title-patient':   'Welcome Back',
+    'form-sub-patient':     'Sign in to your health companion',
+    'form-title-doctor':    'Welcome Doctor',
+    'form-sub-doctor':      'Sign in to manage your patients',
+    'method-label':   'Login Method',
+    'btn-bruhims':    'Bru-HIMS',
+    'btn-ic':         'IC Number',
+    'lbl-password':   'Password',
+    'btn-submit':     'Sign In',
+    'forgot':         'Forgot Password?',
+    'no-account':     "Don't have an account?",
+    'create-acct':    'Create Account',
+    'test-label':     'TEST CREDENTIALS',
+  },
+  bm: {
+    'nav-tagline':    'Rakan Kesihatan Pintar Anda',
+    'hero-eyebrow':   'Rakan Kesihatan Pintar Anda',
+    'hero-title-1':   'Penjagaan Kesihatan',
+    'hero-title-2':   'Dipermudah',
+    'hero-desc':      'Berbual dengan pembantu AI kami untuk temujanji, peringatan ubat, dan panduan kesihatan',
+    'btn-patient':    'Log Masuk sebagai Pesakit',
+    'btn-doctor':     'Log Masuk sebagai Doktor',
+    'hero-link':      'Pembekal penjagaan kesihatan? Ketahui lebih lanjut →',
+    'chat-quote':     '💬 "Bagaimana saya boleh membantu kesihatan anda hari ini?"',
+    'back-home':      '← Kembali ke Laman Utama',
+    'form-title-patient':   'Selamat Kembali',
+    'form-sub-patient':     'Log masuk ke rakan kesihatan anda',
+    'form-title-doctor':    'Selamat Datang Doktor',
+    'form-sub-doctor':      'Log masuk untuk urus pesakit anda',
+    'method-label':   'Kaedah Log Masuk',
+    'btn-bruhims':    'Bru-HIMS',
+    'btn-ic':         'No. IC',
+    'lbl-password':   'Kata Laluan',
+    'btn-submit':     'Log Masuk',
+    'forgot':         'Lupa Kata Laluan?',
+    'no-account':     'Tiada akaun?',
+    'create-acct':    'Daftar Akaun',
+    'test-label':     'KELAYAKAN UJIAN',
+  }
+};
 
-    const authTitle = document.getElementById('auth-title');
-    const authSubtitle = document.getElementById('auth-subtitle');
-    const loginMethodSection = document.getElementById('login-method-section');
-    const userIdLabel = document.getElementById('user-id-label');
-    const patientIdType = document.getElementById('patientIdType');
-    const loginType = document.getElementById('loginType');
-    const userIdInput = document.getElementById('userId');
-
-    const bruhimsTab = document.getElementById('bruhims-tab');
-    const icnumberTab = document.getElementById('icnumber-tab');
-
-    function activateBruhims() {
-        bruhimsTab.classList.add('bg-primary','text-white');
-        icnumberTab.classList.remove('bg-primary','text-white');
-        userIdLabel.textContent = 'Bru-HIMS';
-        userIdInput.placeholder = 'Enter your Bru-HIMS number';
-        patientIdType.value = 'bruhims';
-    }
-
-    loginBtns.forEach(btn => {
-        btn.addEventListener('click', function() {
-            welcomePage.classList.add('hidden');
-            authPage.classList.remove('hidden');
-
-            if (btn.id === 'login-patient-btn') {
-                authTitle.textContent = 'Welcome Patient';
-                authSubtitle.textContent = 'Sign in to manage your appointments & reminders';
-                loginMethodSection.classList.remove('hidden');
-                loginType.value = 'patient';
-
-                // Reset to Bru-HIMS tab by default
-                activateBruhims();
-
-                // Enable toggle
-                bruhimsTab.disabled = false;
-                icnumberTab.disabled = false;
-                bruhimsTab.classList.remove('opacity-50', 'cursor-not-allowed');
-                icnumberTab.classList.remove('opacity-50', 'cursor-not-allowed');
-            } else {
-                authTitle.textContent = 'Welcome Doctor';
-                authSubtitle.textContent = 'Sign in to manage your patients & schedules';
-                loginMethodSection.classList.add('hidden');
-                userIdLabel.textContent = 'Doctor ID';
-                userIdInput.placeholder = 'Enter your Doctor ID';
-                loginType.value = 'doctor';
-
-                // Disable toggle
-                bruhimsTab.disabled = true;
-                icnumberTab.disabled = true;
-                bruhimsTab.classList.add('opacity-50', 'cursor-not-allowed');
-                icnumberTab.classList.add('opacity-50', 'cursor-not-allowed');
-            }
-        });
-    });
-
-    bruhimsTab.addEventListener('click', function() {
-        if (this.disabled) return;
-        activateBruhims();
-    });
-
-    icnumberTab.addEventListener('click', function() {
-        if (this.disabled) return;
-        this.classList.add('bg-primary','text-white');
-        bruhimsTab.classList.remove('bg-primary','text-white');
-        userIdLabel.textContent = 'IC Number';
-        userIdInput.placeholder = 'Enter your IC number';
-        patientIdType.value = 'ic';
-    });
-
-    backBtn.addEventListener('click', function() {
-        authPage.classList.add('hidden');
-        welcomePage.classList.remove('hidden');
-
-        // Reset toggle back to Bru-HIMS when returning
-        activateBruhims();
-    });
+function setLang(lang) {
+  localStorage.setItem('lang', lang);
+  ['en','bm'].forEach(l => {
+    document.getElementById('lang-'+l).className = l === lang
+      ? 'px-4 py-1.5 rounded-xl text-sm font-semibold bg-gradient-to-r from-teal-500 to-emerald-500 text-white shadow transition-all'
+      : 'px-4 py-1.5 rounded-xl text-sm font-semibold text-gray-400 hover:text-gray-600 transition-all';
+  });
+  const t = i18n[lang];
+  const set = (id, val) => { const el = document.getElementById(id); if (el && val !== undefined) el.textContent = val; };
+  set('hero-eyebrow',  t['hero-eyebrow']);
+  set('hero-title-1',  t['hero-title-1']);
+  set('hero-title-2',  t['hero-title-2']);
+  set('hero-desc',     t['hero-desc']);
+  set('btn-patient',   t['btn-patient']);
+  set('btn-doctor',    t['btn-doctor']);
+  set('hero-link',     t['hero-link']);
+  set('chat-quote',    t['chat-quote']);
+  set('back-home',     t['back-home']);
+  set('method-label',  t['method-label']);
+  set('lbl-password',  t['lbl-password']);
+  set('btn-submit',    t['btn-submit']);
+  set('forgot',        t['forgot']);
+  set('no-account',    t['no-account']);
+  set('create-acct',   t['create-acct']);
+  set('test-creds-label', t['test-label']);
+  // Update login type-specific strings
+  const isDoctor = document.getElementById('loginType').value === 'doctor';
+  set('form-title',    isDoctor ? t['form-title-doctor']  : t['form-title-patient']);
+  set('form-subtitle', isDoctor ? t['form-sub-doctor']    : t['form-sub-patient']);
+}
+function showAuth(type) {
+  document.getElementById('welcome-page').classList.add('hidden');
+  document.getElementById('auth-page').classList.remove('hidden');
+  setLoginType(type);
+}
+function showWelcome() {
+  document.getElementById('auth-page').classList.add('hidden');
+  document.getElementById('welcome-page').classList.remove('hidden');
+}
+function setLoginType(type) {
+  const isDoctor = type === 'doctor';
+  document.getElementById('loginType').value = type;
+  document.getElementById('form-title').textContent    = isDoctor ? 'Welcome Doctor'                 : 'Welcome Back';
+  document.getElementById('form-subtitle').textContent = isDoctor ? 'Sign in to manage your patients' : 'Sign in to your health companion';
+  document.getElementById('login-method-section').classList.toggle('hidden', isDoctor);
+  document.getElementById('patient-extras').classList.toggle('hidden', isDoctor);
+  if (isDoctor) {
+    document.getElementById('id-label').textContent  = 'Doctor ID';
+    document.getElementById('userId').placeholder    = 'e.g. 1';
+    document.getElementById('patientIdType').value   = 'doctor';
+    document.getElementById('cred-label').textContent= 'Doctor Account';
+    document.getElementById('cred-values').innerHTML =
+      '<span class="bg-white shadow-sm border border-gray-200 rounded-xl px-3 py-1 text-xs font-mono text-gray-700">1</span>' +
+      '<span class="bg-white shadow-sm border border-gray-200 rounded-xl px-3 py-1 text-xs font-mono text-gray-700">456</span>';
+    document.getElementById('cred-note').textContent = '(Doctor ID · Password)';
+  } else {
+    setMethod('bruhims');
+    document.getElementById('cred-label').textContent= 'Patient Account';
+    document.getElementById('cred-values').innerHTML =
+      '<span class="bg-white shadow-sm border border-gray-200 rounded-xl px-3 py-1 text-xs font-mono text-gray-700">143</span>' +
+      '<span class="bg-white shadow-sm border border-gray-200 rounded-xl px-3 py-1 text-xs font-mono text-gray-700">123</span>';
+    document.getElementById('cred-note').textContent = '(Bru-HIMS · Password)';
+  }
+}
+function setMethod(method) {
+  const isBruhims = method === 'bruhims';
+  document.getElementById('bruhims-tab').className = 'flex-1 py-2.5 text-sm font-semibold rounded-xl transition-all ' + (isBruhims ? 'tab-active' : 'tab-inactive');
+  document.getElementById('ic-tab').className      = 'flex-1 py-2.5 text-sm font-semibold rounded-xl transition-all ' + (!isBruhims ? 'tab-active' : 'tab-inactive');
+  document.getElementById('patientIdType').value   = method;
+  document.getElementById('id-label').textContent  = isBruhims ? 'Bru-HIMS' : 'IC Number';
+  document.getElementById('userId').placeholder    = isBruhims ? 'BRHIMS123456' : 'e.g. 404';
+}
+document.addEventListener('DOMContentLoaded', function () {
+  const savedLang = localStorage.getItem('lang') || 'en';
+  setLang(savedLang);
+  const hasFlash  = !!document.getElementById('flash-messages');
+  const loginType = '{{ login_type }}';
+  if (hasFlash || (loginType && loginType !== 'None')) showAuth(loginType || 'patient');
 });
 </script>
-
-
 </body>
 </html>
