@@ -36,8 +36,8 @@ An AI-powered healthcare assistant web app built for the **smartSehat Hackathon*
 
 ### 1. Clone the repo
 ```bash
-git clone https://github.com/zelf89/hackathon_smart_health.git
-cd hackathon_smart_health
+git clone https://github.com/syzvvna/smartsehat.git
+cd smartsehat
 ```
 
 ### 2. Install dependencies
